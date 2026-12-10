@@ -53,6 +53,10 @@ it("renders a post with its API SEO tags and JSON-LD", async () => {
   const { html, router } = await open("/blog/acne");
   expect(html).toContain("Cuidados da pele");
   const match = router.state.matches.at(-1);
+  expect(match?.meta).toContainEqual({ property: "og:type", content: "article" });
+  expect(match?.meta).toContainEqual({ property: "og:title", content: "Acne médica | SG" });
+  expect(match?.meta).toContainEqual({ property: "og:url", content: "https://www.sgdermatologia.com.br/blog/acne" });
+  expect(match?.meta).toContainEqual({ name: "twitter:card", content: "summary_large_image" });
   expect(match?.meta).toContainEqual({ title: "Acne médica | SG" });
   expect(match?.meta).toContainEqual({ name: "description", content: "Cuidados e diagnóstico" });
   expect(match?.links).toContainEqual({ rel: "canonical", href: "https://www.sgdermatologia.com.br/blog/acne" });
@@ -62,5 +66,22 @@ it("renders a post with its API SEO tags and JSON-LD", async () => {
 it("marks unknown slugs not found", async () => {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"code":"not_found"}', { status: 404 }));
   const { router } = await open("/blog/unknown");
+  expect(router.state.matches.at(-1)?.status).toBe("notFound");
+});
+
+const emptyApi = async (url: unknown) =>
+  new Response(JSON.stringify(String(url).includes("categories") ? { categories: [] } : { posts: [], page: 1, per_page: 12, total: 0, total_pages: 0 }));
+
+it("shows the empty state without noindex while there are no posts", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(emptyApi);
+  const { html, router } = await open("/blog");
+  expect(html).toContain("Ainda não há artigos publicados");
+  const match = router.state.matches.find((m) => m.routeId === "/blog/");
+  expect(JSON.stringify(match?.meta)).not.toContain("noindex");
+});
+
+it.each(["/blog?categoria=inexistente", "/blog?pagina=99"])("marks %s not found", async (path) => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(emptyApi);
+  const { router } = await open(path);
   expect(router.state.matches.at(-1)?.status).toBe("notFound");
 });

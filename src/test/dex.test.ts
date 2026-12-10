@@ -64,3 +64,27 @@ it("does not return a partial sitemap when a later page fails", async () => {
     .mockResolvedValueOnce(new Response("Error", { status: 500 }));
   await expect(fetchAllPosts()).rejects.toThrow("Dex 500");
 });
+
+it("remembers unknown slugs so repeated visits do not use up the request limit", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 404 }));
+  expect(await fetchPost("nada")).toBeNull();
+  expect(await fetchPost("nada")).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("waits for retry-after before asking Dex again, serving the last good copy", async () => {
+  let clock = 1000;
+  vi.spyOn(Date, "now").mockImplementation(() => clock);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ posts: [post], total_pages: 1 })));
+  await fetchPosts(1);
+  clock += 300000;
+  fetch.mockImplementation(async () => new Response("{}", { status: 429, headers: { "retry-after": "60" } }));
+  expect((await fetchPosts(1)).posts[0]?.slug).toBe("acne");
+  clock += 59999;
+  expect((await fetchPosts(1)).posts[0]?.slug).toBe("acne");
+  expect(fetch).toHaveBeenCalledTimes(2);
+  clock += 1;
+  await fetchPosts(1);
+  expect(fetch).toHaveBeenCalledTimes(3);
+});

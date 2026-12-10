@@ -7,6 +7,8 @@
 - O site lê somente conteúdo publicado no Dex. Não há cadastro local nem endpoint de recebimento.
 - Novos artigos ficam disponíveis após publicar no Dex e expirar o cache de cinco minutos. Não é necessário reconstruir o site para cada artigo.
 - Cache em memória por instância do servidor: erros temporários mantêm a última resposta boa nessa instância. Após reinício ou em uma nova instância, sem cópia anterior, a página mostra indisponibilidade se o Dex falhar.
+- Falhas do Dex: limite de 8 segundos por consulta e nova tentativa só após 30 segundos (ou o `retry-after` do Dex).
+- Categoria inexistente ou página além da última responde 404. O blog vazio continua indexável e no sitemap.
 - O sitemap consulta todas as páginas de artigos; falhas sem cache retornam 503, nunca XML parcial. `robots.txt` referencia o sitemap no domínio público.
 - HTML de artigos é sanitizado no servidor. A chave não é enviada ao navegador.
 - Verificação: `bunx vitest run src/test --maxWorkers=2`. Compilação verificada automaticamente pela plataforma.

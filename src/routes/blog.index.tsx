@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { BlogShell } from "@/components/blog/blog-shell";
@@ -7,8 +7,8 @@ import { formatDate, SITE_URL } from "@/lib/dex";
 import { breadcrumbSchema, clinicSchema, graph, jsonLd, napFrom, pageHead, settingsFromMatches } from "@/lib/seo";
 
 const searchSchema = z.object({
-  pagina: z.coerce.number().optional(),
-  categoria: z.string().optional(),
+  pagina: z.coerce.number().int().min(1).optional().catch(undefined),
+  categoria: z.string().optional().catch(undefined),
 });
 
 const TITLE = "Blog | SG Dermatologia";
@@ -16,17 +16,22 @@ const DESC = "Artigos sobre saúde da pele, cabelos e unhas escritos para pacien
 
 export const Route = createFileRoute("/blog/")({
   validateSearch: (s) => searchSchema.parse(s),
-  loaderDeps: ({ search }) => ({ page: Math.max(1, Math.floor(search.pagina ?? 1)), category: search.categoria }),
-  loader: ({ deps }) => getBlogList({ data: { page: deps.page, ...(deps.category ? { category: deps.category } : {}) } }),
+  loaderDeps: ({ search }) => ({ page: search.pagina ?? 1, category: search.categoria }),
+  loader: async ({ deps }) => {
+    const data = await getBlogList({ data: { page: deps.page, ...(deps.category ? { category: deps.category } : {}) } });
+    // Categoria inexistente ou página além da última: 404 de verdade, em vez de lista vazia indexável.
+    const unknownCategory = !!deps.category && !data.categories.some((c) => c.slug === deps.category);
+    if (data.list.posts.length === 0 && (deps.page > 1 || unknownCategory)) throw notFound();
+    return data;
+  },
   head: ({ loaderData, match, matches }) => {
-    const empty = !loaderData || loaderData.list.posts.length === 0;
     // Páginas 2+ e categorias têm canonical próprio (cada uma lista artigos diferentes).
     const qs = new URLSearchParams();
     if (match.search.categoria) qs.set("categoria", match.search.categoria);
     if (loaderData && loaderData.list.page > 1) qs.set("pagina", String(loaderData.list.page));
     const path = qs.size ? `/blog?${qs}` : "/blog";
     return {
-      ...pageHead({ title: TITLE, description: DESC, path, noindex: empty }),
+      ...pageHead({ title: TITLE, description: DESC, path }),
       scripts: [
         jsonLd(
           graph(
@@ -54,7 +59,15 @@ export const Route = createFileRoute("/blog/")({
       <main className="container-page py-20"><p>Não foi possível carregar os artigos agora. Tente novamente em instantes.</p></main>
     </BlogShell>
   ),
-  notFoundComponent: () => <BlogShell><main className="container-page py-20"><p>Página não encontrada.</p></main></BlogShell>,
+  notFoundComponent: () => (
+    <BlogShell>
+      <main className="container-page py-20">
+        <h1 className="font-display text-3xl">Página não encontrada</h1>
+        <p className="mt-3 text-muted-foreground">Não há artigos neste endereço.</p>
+        <Link to="/blog" className="mt-6 inline-block underline underline-offset-4">Ver todos os artigos</Link>
+      </main>
+    </BlogShell>
+  ),
 });
 
 function BlogList() {

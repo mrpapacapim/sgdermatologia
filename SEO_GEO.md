@@ -51,4 +51,4 @@ O que o site faz para aparecer no Google, no Bing e em assistentes de IA (ChatGP
 - [ ] Esclarecer a relação com a Athoderma, que aparece no Doctoralia na mesma sala 909
 - [ ] Google Search Console e Bing Webmaster Tools: enviar `https://www.sgdermatologia.com.br/sitemap.xml`
 - [ ] Links do blog: usar sempre `/blog` (sem barra no fim). `/blog/` redireciona para `/blog`
-- [ ] Publicar artigos pelo Dex (a página do blog fica com `noindex` e fora do sitemap enquanto estiver vazia)
+- [ ] Publicar artigos pelo Dex (a página do blog é indexável e já está no sitemap, mesmo vazia)
