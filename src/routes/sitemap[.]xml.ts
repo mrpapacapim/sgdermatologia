@@ -37,8 +37,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         }
         const urls = [
           ...STATIC.map((p) => `<url><loc>${SITE_URL}${p}</loc><lastmod>${CONTENT_UPDATED}</lastmod></url>`),
-          // O blog só entra no sitemap quando há artigos publicados (página vazia fica com noindex).
-          ...(posts.length ? [`<url><loc>${SITE_URL}/blog</loc>${blogLastmod(posts)}</url>`] : []),
+          `<url><loc>${SITE_URL}/blog</loc>${blogLastmod(posts)}</url>`,
           ...posts.map((p) => {
             const lastmod = p.updated_at ? `<lastmod>${new Date(p.updated_at * 1000).toISOString()}</lastmod>` : "";
             return `<url><loc>${postUrl(encodeURIComponent(p.slug))}</loc>${lastmod}</url>`;

@@ -19,7 +19,8 @@ export const Route = createFileRoute("/blog/$slug")({
     return post;
   },
   head: ({ loaderData: p, params, matches }) => {
-    if (!p) return { meta: [{ title: "Artigo não encontrado | SG Dermatologia" }, { name: "robots", content: "noindex" }] };
+    // Vale para slug inexistente (404) e para falha do Dex (500): o status já orienta os buscadores, sem noindex.
+    if (!p) return { meta: [{ title: "Artigo indisponível | SG Dermatologia" }] };
     const title = p.seo?.title || p.title;
     const description = p.seo?.description || p.description || p.excerpt || "";
     const url = postUrl(params.slug);
