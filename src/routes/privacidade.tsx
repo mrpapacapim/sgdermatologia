@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LegalPage } from "@/components/site/legal-page";
@@ -8,17 +9,7 @@ const DESCRIPTION =
   "Como a SG Dermatologia coleta, utiliza e protege os dados pessoais informados pelos visitantes do site e pacientes da clínica.";
 
 export const Route = createFileRoute("/privacidade")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "article" },
-      { property: "og:url", content: "/privacidade" },
-    ],
-    links: [{ rel: "canonical", href: "/privacidade" }],
-  }),
+  head: () => pageHead({ title: TITLE, description: DESCRIPTION, path: "/privacidade", type: "article" }),
   component: () => (
     <LegalPage title="Política de Privacidade" updated="[DATA A DEFINIR]">
       <p>

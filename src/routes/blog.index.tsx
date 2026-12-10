@@ -4,6 +4,7 @@ import { z } from "zod";
 import { BlogShell } from "@/components/blog/blog-shell";
 import { getBlogList } from "@/lib/blog.functions";
 import { formatDate, SITE_URL } from "@/lib/dex";
+import { breadcrumbSchema, clinicSchema, graph, jsonLd, napFrom, pageHead, settingsFromMatches } from "@/lib/seo";
 
 const searchSchema = z.object({
   pagina: z.coerce.number().optional(),
@@ -17,18 +18,36 @@ export const Route = createFileRoute("/blog/")({
   validateSearch: (s) => searchSchema.parse(s),
   loaderDeps: ({ search }) => ({ page: Math.max(1, Math.floor(search.pagina ?? 1)), category: search.categoria }),
   loader: ({ deps }) => getBlogList({ data: { page: deps.page, ...(deps.category ? { category: deps.category } : {}) } }),
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESC },
-      { property: "og:type", content: "website" },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESC },
-      { property: "og:url", content: `${SITE_URL}/blog/` },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [{ rel: "canonical", href: `${SITE_URL}/blog/` }],
-  }),
+  head: ({ loaderData, match, matches }) => {
+    const empty = !loaderData || loaderData.list.posts.length === 0;
+    // Páginas 2+ e categorias têm canonical próprio (cada uma lista artigos diferentes).
+    const qs = new URLSearchParams();
+    if (match.search.categoria) qs.set("categoria", match.search.categoria);
+    if (loaderData && loaderData.list.page > 1) qs.set("pagina", String(loaderData.list.page));
+    const path = qs.size ? `/blog?${qs}` : "/blog";
+    return {
+      ...pageHead({ title: TITLE, description: DESC, path, noindex: empty }),
+      scripts: [
+        jsonLd(
+          graph(
+            {
+              "@type": "Blog",
+              "@id": `${SITE_URL}/blog#blog`,
+              url: `${SITE_URL}/blog`,
+              name: TITLE,
+              inLanguage: "pt-BR",
+              publisher: { "@id": `${SITE_URL}/#clinica` },
+            },
+            clinicSchema([], napFrom(settingsFromMatches(matches))),
+            breadcrumbSchema([
+              { name: "Início", path: "/" },
+              { name: "Blog", path: "/blog" },
+            ]),
+          ),
+        ),
+      ],
+    };
+  },
   component: BlogList,
   errorComponent: () => (
     <BlogShell>

@@ -4,7 +4,8 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 
 import { BlogShell } from "@/components/blog/blog-shell";
 import { getBlogPost } from "@/lib/blog.functions";
-import { formatDate, postUrl } from "@/lib/dex";
+import { formatDate, postUrl, SITE_URL } from "@/lib/dex";
+import { breadcrumbSchema, clinicSchema, graph, jsonLd, napFrom, pageHead, settingsFromMatches } from "@/lib/seo";
 
 const mark404 = createIsomorphicFn().server(() => setResponseStatus(404)).client(() => {});
 
@@ -17,24 +18,54 @@ export const Route = createFileRoute("/blog/$slug")({
     }
     return post;
   },
-  head: ({ loaderData: p, params }) => {
+  head: ({ loaderData: p, params, matches }) => {
     if (!p) return { meta: [{ title: "Artigo não encontrado | SG Dermatologia" }, { name: "robots", content: "noindex" }] };
     const title = p.seo?.title || p.title;
     const description = p.seo?.description || p.description || p.excerpt || "";
     const url = postUrl(params.slug);
+    const head = pageHead({
+      title,
+      description,
+      path: url,
+      type: "article",
+      image: p.featured_image?.url,
+      imageAlt: p.featured_image?.alt_text ?? undefined,
+    });
+    const fallbackLd = {
+      "@type": "BlogPosting",
+      headline: p.title,
+      description,
+      url,
+      mainEntityOfPage: url,
+      inLanguage: "pt-BR",
+      datePublished: p.published_at,
+      ...(p.modified_at ? { dateModified: p.modified_at } : {}),
+      ...(p.featured_image ? { image: p.featured_image.url } : {}),
+      ...(p.author ? { author: { "@type": "Person", name: p.author.name } } : {}),
+      publisher: { "@id": `${SITE_URL}/#clinica` },
+    };
     return {
       meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:type", content: "article" },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:url", content: url },
-        ...(p.featured_image ? [{ property: "og:image", content: p.featured_image.url }, { name: "twitter:image", content: p.featured_image.url }] : []),
-        { name: "twitter:card", content: "summary_large_image" },
+        ...head.meta,
+        { property: "article:published_time", content: p.published_at },
+        ...(p.modified_at ? [{ property: "article:modified_time", content: p.modified_at }] : []),
       ],
-      links: [{ rel: "canonical", href: url }],
-      scripts: p.json_ld ? [{ type: "application/ld+json", children: p.json_ld.replace(/</g, "\\u003c") }] : [],
+      links: head.links,
+      scripts: [
+        // O JSON-LD do Dex tem prioridade; sem ele, usa o BlogPosting montado aqui.
+        ...(p.json_ld ? [{ type: "application/ld+json", children: p.json_ld.replace(/</g, "\\u003c") }] : []),
+        jsonLd(
+          graph(
+            ...(p.json_ld ? [] : [fallbackLd]),
+            clinicSchema([], napFrom(settingsFromMatches(matches))),
+            breadcrumbSchema([
+              { name: "Início", path: "/" },
+              { name: "Blog", path: "/blog" },
+              { name: p.title, path: url },
+            ]),
+          ),
+        ),
+      ],
     };
   },
   component: PostPage,

@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LegalPage } from "@/components/site/legal-page";
@@ -8,17 +9,7 @@ const DESCRIPTION =
   "Condições de uso do site institucional da SG Dermatologia, clínica de dermatologia em Manaus.";
 
 export const Route = createFileRoute("/termos")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "article" },
-      { property: "og:url", content: "/termos" },
-    ],
-    links: [{ rel: "canonical", href: "/termos" }],
-  }),
+  head: () => pageHead({ title: TITLE, description: DESCRIPTION, path: "/termos", type: "article" }),
   component: () => (
     <LegalPage title="Termos de Uso" updated="[DATA A DEFINIR]">
       <p>

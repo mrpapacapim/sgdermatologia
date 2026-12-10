@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { FALLBACK_SETTINGS, type SiteSettings } from "@/lib/settings-defaults";
 import {
   PROCEDURES,
   PROFESSIONALS,
@@ -7,72 +8,22 @@ import {
   type Professional,
 } from "@/content/site";
 
-export type ContactSettings = {
-  whatsapp_primary: string;
-  whatsapp_primary_label: string;
-  whatsapp_secondary: string;
-  whatsapp_secondary_label: string;
-  phone_primary: string;
-  phone_secondary: string;
-  email: string;
-  instagram: string;
-};
+export { FALLBACK_SETTINGS, toWhatsAppNumber } from "@/lib/settings-defaults";
+export type {
+  ContactSettings,
+  HoursSettings,
+  InstitutionalSettings,
+  SiteSettings,
+} from "@/lib/settings-defaults";
 
-export type HoursSettings = {
-  weekdays: string;
-  saturday: string;
-  sunday: string;
-};
-
-export type InstitutionalSettings = {
-  legal_name: string;
-  cnpj: string;
-  cnpj_note: string;
-  clinic_crm: string;
-  technical_director: string;
-  technical_director_crm: string;
-  technical_director_rqe: string;
-};
-
-export type SiteSettings = {
-  contact: ContactSettings;
-  hours: HoursSettings;
-  institutional: InstitutionalSettings;
-  procedures: Procedure[] | null;
-  professionals: Professional[] | null;
-};
-
-export const FALLBACK_SETTINGS: SiteSettings = {
-  procedures: null,
-  professionals: null,
-  contact: {
-    whatsapp_primary: "+55 92 98477-4917",
-    whatsapp_primary_label: "WhatsApp",
-    whatsapp_secondary: "+55 92 98477-4917",
-    whatsapp_secondary_label: "WhatsApp",
-    phone_primary: "(92) 98477-4917",
-    phone_secondary: "",
-    email: "[E-MAIL INSTITUCIONAL - A CONFIRMAR]",
-    instagram: "@sgdermatologia.mao",
-  },
-  hours: {
-    weekdays: "Segunda a sexta-feira, até 18h",
-    saturday: "Sábado, até 12h",
-    sunday: "Domingo, fechado",
-  },
-  institutional: {
-    legal_name: "MED CLIN SERVIÇOS MÉDICOS LTDA",
-    cnpj: "41.999.823/0001-50",
-    cnpj_note: "Dado pendente de confirmação administrativa",
-    clinic_crm: "[REGISTRO DA CLÍNICA NO CRM - A INFORMAR]",
-    technical_director: "[NOME DO DIRETOR TÉCNICO - A INFORMAR]",
-    technical_director_crm: "[CRM DO DIRETOR TÉCNICO - A INFORMAR]",
-    technical_director_rqe: "[RQE - A INFORMAR, QUANDO APLICÁVEL]",
-  },
-};
+/** Evita que uma lentidão do banco segure a renderização das páginas. */
+const SETTINGS_TIMEOUT_MS = 2500;
 
 export async function fetchSettings(): Promise<SiteSettings> {
-  const { data, error } = await supabase.from("site_settings").select("key, value");
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("key, value")
+    .abortSignal(AbortSignal.timeout(SETTINGS_TIMEOUT_MS));
   if (error || !data) return FALLBACK_SETTINGS;
   const map = Object.fromEntries(data.map((row) => [row.key, row.value])) as Partial<
     Record<keyof SiteSettings, unknown>
@@ -108,13 +59,6 @@ export function useProcedures(): Procedure[] {
 export function useProfessionals(): Professional[] {
   const settings = useSiteSettings();
   return settings.professionals?.length ? settings.professionals : PROFESSIONALS;
-}
-
-/** Converte um telefone brasileiro digitado em formato internacional wa.me. */
-export function toWhatsAppNumber(raw: string) {
-  const digits = raw.replace(/\D/g, "");
-  if (!digits) return "";
-  return digits.startsWith("55") ? digits : `55${digits}`;
 }
 
 export function maskBrPhone(value: string) {

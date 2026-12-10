@@ -2,58 +2,41 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { LeadDialogProvider } from "@/components/lead-dialog";
 import { CookieBanner } from "@/components/site/cookie-banner";
-import { ProtoPage } from "@/components/site/proto-page";
+import { FAQ_ITEMS, ProtoPage } from "@/components/site/proto-page";
 
-import { CLINIC } from "@/content/site";
+import { DOCTORS } from "@/content/medicos";
+import { TREATMENTS } from "@/content/tratamentos";
+import {
+  clinicSchema,
+  faqSchema,
+  graph,
+  jsonLd,
+  napFrom,
+  pageHead,
+  physicianSchema,
+  settingsFromMatches,
+  websiteSchema,
+} from "@/lib/seo";
 
-const TITLE = "SG Dermatologia | Dermatologia em Manaus";
+const TITLE = "Dermatologista em Manaus | SG Dermatologia";
 const DESCRIPTION =
-  "Dermatologia que vai muito além da pele e do cabelo. Consulta, investigação e tratamentos clínicos, estéticos e cirúrgicos em Manaus.";
+  "Clínica de dermatologia em Manaus: consulta, tricologia, transplante capilar, acne, melasma, pintas e estética com o Dr. Sidharta Gadelha e a Dra. Gabriela Dutra.";
+
+/** Só entram no schema perguntas com resposta confirmada pela clínica. */
+const PUBLISHED_FAQ = FAQ_ITEMS.filter((f) => !/a ser confirmada|pendente/i.test(f.a));
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "/" },
-      { property: "og:locale", content: "pt_BR" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [{ rel: "canonical", href: "/" }],
+  head: ({ matches }) => ({
+    ...pageHead({ title: TITLE, description: DESCRIPTION, path: "/" }),
     scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "MedicalClinic",
-          name: CLINIC.name,
-          legalName: CLINIC.legalName,
-          medicalSpecialty: "Dermatology",
-          description: DESCRIPTION,
-          address: {
-            "@type": "PostalAddress",
-            streetAddress: `${CLINIC.address.street}, ${CLINIC.address.complement}`,
-            addressLocality: CLINIC.address.city,
-            addressRegion: CLINIC.address.state,
-            addressCountry: CLINIC.address.country,
-          },
-          openingHoursSpecification: [
-            {
-              "@type": "OpeningHoursSpecification",
-              dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-              closes: "18:00",
-            },
-            {
-              "@type": "OpeningHoursSpecification",
-              dayOfWeek: ["Saturday"],
-              closes: "12:00",
-            },
-          ],
-        }),
-      },
+      jsonLd(
+        graph(
+          websiteSchema(),
+          clinicSchema(TREATMENTS, napFrom(settingsFromMatches(matches))),
+          ...DOCTORS.map(physicianSchema),
+          faqSchema(PUBLISHED_FAQ),
+        ),
+      ),
     ],
   }),
   component: Home,

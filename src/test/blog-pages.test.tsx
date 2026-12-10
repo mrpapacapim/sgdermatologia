@@ -40,9 +40,12 @@ async function open(path: string) {
 
 it("renders list content from the API", async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => new Response(JSON.stringify(String(url).includes("categories") ? { categories: [] } : { posts: [post], page: 1, per_page: 12, total: 1, total_pages: 1 })));
-  const { html } = await open("/blog");
+  const { html, router } = await open("/blog");
   expect(html).toContain("Investigação clínica");
   expect(html).toContain('href="/blog/acne"');
+  // /blog/ redireciona para /blog: o canonical precisa apontar para o endereço final.
+  const match = router.state.matches.find((m) => m.routeId === "/blog/");
+  expect(match?.links).toContainEqual({ rel: "canonical", href: "https://www.sgdermatologia.com.br/blog" });
 });
 
 it("renders a post with its API SEO tags and JSON-LD", async () => {

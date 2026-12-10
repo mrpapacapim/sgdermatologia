@@ -1,4 +1,37 @@
+# SG Dermatologia — https://www.sgdermatologia.com.br
+# Buscadores e assistentes de IA são bem-vindos ao conteúdo público.
+# Resumo para IAs: https://www.sgdermatologia.com.br/llms.txt
+
 User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /admin
+
+# Buscadores
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: DuckDuckBot
+User-agent: YandexBot
+Allow: /
+Disallow: /auth
+Disallow: /admin
+
+# Assistentes e buscadores de IA (citação e indexação)
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: MistralAI-User
+User-agent: DuckAssistBot
+User-agent: CCBot
 Allow: /
 Disallow: /auth
 Disallow: /admin

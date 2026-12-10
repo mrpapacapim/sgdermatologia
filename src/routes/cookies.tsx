@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LegalPage } from "@/components/site/legal-page";
@@ -7,17 +8,7 @@ const DESCRIPTION =
   "Quais cookies são utilizados no site da SG Dermatologia e como gerenciar suas preferências de navegação.";
 
 export const Route = createFileRoute("/cookies")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "article" },
-      { property: "og:url", content: "/cookies" },
-    ],
-    links: [{ rel: "canonical", href: "/cookies" }],
-  }),
+  head: () => pageHead({ title: TITLE, description: DESCRIPTION, path: "/cookies", type: "article" }),
   component: () => (
     <LegalPage title="Política de Cookies" updated="[DATA A DEFINIR]">
       <p>
