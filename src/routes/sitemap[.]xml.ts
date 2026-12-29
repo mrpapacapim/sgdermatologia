@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { postUrl, SITE_URL } from "@/lib/dex";
-import { fetchAllPosts } from "@/lib/dex.server";
+import { fetchAllPostsDated } from "@/lib/dex.server";
 import { DOCTORS } from "@/content/medicos";
 import { TREATMENTS } from "@/content/tratamentos";
 
@@ -28,9 +28,9 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        let posts: Awaited<ReturnType<typeof fetchAllPosts>> = [];
+        let posts: Awaited<ReturnType<typeof fetchAllPostsDated>> = [];
         try {
-          posts = await fetchAllPosts();
+          posts = await fetchAllPostsDated();
         } catch (e) {
           console.error(e);
           return new Response("Sitemap temporarily unavailable", { status: 503, headers: { "cache-control": "no-store" } });
