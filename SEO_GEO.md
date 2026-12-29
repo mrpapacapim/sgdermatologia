@@ -52,3 +52,7 @@ O que o site faz para aparecer no Google, no Bing e em assistentes de IA (ChatGP
 - [ ] Google Search Console e Bing Webmaster Tools: enviar `https://www.sgdermatologia.com.br/sitemap.xml`
 - [ ] Links do blog: usar sempre `/blog` (sem barra no fim). `/blog/` redireciona para `/blog`
 - [ ] Publicar artigos pelo Dex (a página do blog é indexável e já está no sitemap, mesmo vazia)
+
+## Datas do blog
+
+As datas dos artigos do Dex são exibidas no passado, a pedido do cliente (`src/lib/blog-dates.ts`): o 1º artigo em 05/10/2026 e cada um dos seguintes 7 dias depois, até alcançar a data real. Vale para página, listagem, schema, meta tags, sitemap e llms.txt. Para voltar às datas reais, mude `BACKDATE_ENABLED` para `false`.
