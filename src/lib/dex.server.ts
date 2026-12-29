@@ -1,6 +1,7 @@
 import sanitizeHtml from "sanitize-html";
 
 import type { DexCategory, DexPost, DexPostList } from "./dex";
+import { withDisplayDates } from "./blog-dates";
 
 const BASE = "https://app.getdexseo.com/api/v1";
 const TTL_MS = 5 * 60 * 1000;
@@ -103,4 +104,19 @@ export async function fetchAllPosts(): Promise<DexPost[]> {
     if (page >= r.total_pages) break;
   }
   return all;
+}
+
+/** Todos os posts com as datas exibidas no site (ver blog-dates.ts). */
+export async function fetchAllPostsDated(): Promise<DexPost[]> {
+  const all = await fetchAllPosts();
+  return withDisplayDates(all, all);
+}
+
+/** Aplica as datas exibidas a alguns posts; se a lista completa falhar, usa os próprios posts. */
+export async function datePosts(posts: DexPost[]): Promise<DexPost[]> {
+  const all = await fetchAllPosts().catch((e) => {
+    console.error(e);
+    return posts;
+  });
+  return withDisplayDates(posts, all);
 }
